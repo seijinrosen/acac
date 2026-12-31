@@ -46,15 +46,22 @@ def main(
     lang_name: str,
     config: Config,
     replace_map: dict[str, str],
+    cases: list[str] | None = None,
 ) -> None:
     lang_setting = config.language.settings[lang_name]
+    selected = None
+    if cases:
+        try:
+            selected = load_io_samples(folder.in_, folder.out, cases)
+        except OSError as error:
+            raise SystemExit(f"テストケースを読み込めません: {error}") from error
 
     for cmd in lang_setting.commands.pre_execute:
         run_with_log(expand_command(cmd, replace_map), check=True)
 
     results = get_results(
         expand_command(lang_setting.commands.execute, replace_map),
-        load_io_samples(folder.in_, folder.out),
+        selected if selected is not None else load_io_samples(folder.in_, folder.out),
     )
 
     for cmd in lang_setting.commands.post_execute:
@@ -63,6 +70,10 @@ def main(
     console.print(create_table(results))
 
     if all(r.is_accepted for r in results):
+        if cases:
+            console.print("指定したテストケースはすべて AC です。", style="green")
+            return
+
         console.print("All Completed! AC!!!:thumbs_up:", style="green")
 
         if config.judge.copy_source_code_when_ac:
@@ -84,14 +95,21 @@ def main(
         console.print(*[r.name for r in results if not r.is_accepted])
 
 
-def load_io_samples(i_dir: Path, o_dir: Path) -> list[IOSample]:
+def load_io_samples(
+    i_dir: Path, o_dir: Path, cases: list[str] | None = None
+) -> list[IOSample]:
+    if cases:
+        names = [number.zfill(2) + ".txt" for number in cases]
+        pairs = [(i_dir / name, o_dir / name) for name in names]
+    else:
+        pairs = list(zip(sorted(i_dir.iterdir()), sorted(o_dir.iterdir())))
     return [
         IOSample(
             in_file=i_file,
             in_text=i_file.read_text(encoding=UTF_8),
             out_text=o_file.read_text(encoding=UTF_8),
         )
-        for i_file, o_file in zip(sorted(i_dir.iterdir()), sorted(o_dir.iterdir()))
+        for i_file, o_file in pairs
     ]
 
 

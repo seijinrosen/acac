@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 from typing_extensions import Literal
@@ -36,6 +37,9 @@ def main(args: list[str], config: Config) -> None:
     }
 
     mode = get_mode(args)
+    cases = get_case_numbers(args[1:])
+    if cases and mode != "judge":
+        raise SystemExit("--case はジャッジモード (-j) で指定してください。")
 
     if mode == "create":
         create.main(url, folder, problem_type, lang_name, config, replace_map)
@@ -44,7 +48,7 @@ def main(args: list[str], config: Config) -> None:
             url, folder, problem_type, lang_name, config, replace_map, manual=True
         )
     elif mode == "judge":
-        judge.main(url, folder, problem_type, lang_name, config, replace_map)
+        judge.main(url, folder, problem_type, lang_name, config, replace_map, cases)
 
 
 def get_problem_type(url: str) -> ProblemType:
@@ -67,6 +71,23 @@ def get_lang_name(args: list[str], default: str) -> str:
 
 def get_source_file_name(args: list[str], default: str) -> str:
     return get_after_equal_option(args, ("-s=", "--source=", "source="), default)
+
+
+def get_case_numbers(args: list[str]) -> list[str]:
+    for arg in reversed(args):
+        option, _, value = arg.partition("=")
+        if option not in {"-t", "--case", "case"}:
+            continue
+        cases = []
+        for number in value.split(","):
+            match = re.fullmatch(r"0*([1-9][0-9]*)", number)
+            if not match:
+                raise SystemExit(
+                    "テストケース番号は正の整数で指定してください。例: --case=1,3"
+                )
+            cases.append(match[1])
+        return list(dict.fromkeys(cases))
+    return []
 
 
 def get_dir_path(url: str) -> str:
