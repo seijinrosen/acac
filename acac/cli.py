@@ -20,6 +20,7 @@ HELP_MESSAGE = """\
 
   [blue]-l, --lang,   lang=LANG_NAME[/blue]           言語を指定する。
   [blue]-s, --source, source=SOURCE_FILE_NAME[/blue]  ソースファイル名を指定する。
+  [blue]-t, --case,   case=NUMBER[/blue]              ジャッジするテストケースを指定する（例: -t=1,3）。
 
 [bold]Global options:[/bold]
   [blue]-h, --help[/blue]                             Show this help message and exit.
